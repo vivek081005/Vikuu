@@ -162,9 +162,9 @@
       position: relative; z-index: 2; padding: 7px 12px; font-size: 13px; line-height: 1.4; 
       word-break: break-word; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); display: flex; flex-direction: column; 
     }
-    .msg-wrapper.me .msg { background: var(--primary); color: #ffffff; border-radius: 14px 14px 2px 14px; }
-    .msg-wrapper.them .msg { background: #ffffff; color: #0f172a; border: 1px solid #fce7f3; border-radius: 14px 14px 14px 2px; }
-
+    .msg-wrapper.me .msg { background: var(--primary); color: #ffffff; border-radius: 16px; }
+    .msg-wrapper.them .msg { background: #ffffff; color: #0f172a; border: 1px solid #fce7f3; border-radius: 16px; }
+    
      /* Minimal Native Reply Quote (Inside Message Bubble) */
     .reply-quote { 
       font-size: 11px; padding: 6px 10px; margin-bottom: 6px; border-radius: 6px; max-width: 100%; 
@@ -255,7 +255,7 @@
     .emoji-item:hover { background: #f1f5f9; transform: scale(1.18); }
 
     /* TYPING BUBBLE */
-    .typing-bubble { display: inline-flex; align-items: center; gap: 5px; padding: 10px 14px !important; width: fit-content; align-self: flex-start; margin-top: 4px; }
+    .typing-bubble { display: inline-flex; flex-direction: row !important; align-items: center; gap: 5px; padding: 10px 14px !important; width: fit-content; align-self: flex-start; margin-top: 4px; }
     .typing-dot { width: 6px; height: 6px; background-color: currentColor; border-radius: 50%; opacity: 0.4; will-change: transform, opacity; animation: smoothFloat 1.2s infinite cubic-bezier(0.4, 0, 0.2, 1); }
     .typing-dot:nth-child(1) { animation-delay: 0s; }
     .typing-dot:nth-child(2) { animation-delay: 0.15s; }
