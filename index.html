@@ -257,19 +257,31 @@
     .msg-wrapper.them .msg { background: var(--them-bg); color: var(--text); border: 1px solid var(--them-border); border-radius: 16px; }
 
     /* Minimal Native Reply Quote (Inside Message Bubble) */
-    .reply-quote { 
-      font-size: 11px; padding: 6px 10px; margin-bottom: 6px; border-radius: 6px; max-width: 100%; 
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3;
+    .reply-quote {
+      position: relative;
+      z-index: 2;
+      font-size: 11.5px;
+      line-height: 1.35;
+      padding: 6px 11px;
+      margin-bottom: 4px;
+      border-radius: 14px;
+      max-width: 220px;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+      opacity: 0.78;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
     }
-    .msg-wrapper.me .reply-quote { 
-      background: rgba(0, 0, 0, 0.16);
-      border-left: 3px solid rgba(255, 255, 255, 0.55);
-      color: rgba(255, 255, 255, 0.95); 
-    }
-    .msg-wrapper.them .reply-quote { 
-      background: var(--them-quote-bg);
-      border-left: 3px solid var(--them-quote-border);
-      color: var(--them-quote-text);
+
+    body.dark-mode .reply-quote {
+      background: rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      opacity: 0.75;
     }
 
     /* Minimal Action Buttons shown below message on tap/hover */
@@ -981,16 +993,18 @@
       wrapper.id = 'wrap-' + id;
       wrapper.dataset.text = text;
 
+      // Separate faded reply bubble above the main message
+      if (replyText) {
+        const quote = document.createElement('div');
+        quote.className = 'reply-quote';
+        quote.innerText = replyText;
+        wrapper.appendChild(quote);
+      }
+
       const div = document.createElement('div');
       div.className = 'msg';
       div.id = 'msg-' + id;
-
-      let contentHtml = '';
-      if (replyText) {
-        contentHtml += `<div class="reply-quote"><span>${escapeHtml(replyText)}</span></div>`;
-      }
-      contentHtml += `<span class="msg-text">${escapeHtml(text)}</span>`;
-      div.innerHTML = contentHtml;
+      div.innerHTML = `<span class="msg-text">${escapeHtml(text)}</span>`;
 
       const actions = document.createElement('div');
       actions.className = 'msg-actions';
@@ -1012,6 +1026,7 @@
       box.appendChild(wrapper);
       box.scrollTop = box.scrollHeight;
     }
+
 
     // --- YOUTUBE AUTO-SUGGESTIONS ---
     function handleTyping(e) {
