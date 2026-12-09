@@ -565,12 +565,17 @@
       }
     }
 
-    function toggleDarkMode(isDark) {
+    function toggleDarkMode(isDark, notifyPeer = true) {
       document.body.classList.toggle('dark-mode', isDark);
       try { localStorage.setItem('viku-dark-mode', isDark ? '1' : '0'); } catch (e) {}
       document.querySelectorAll('.dark-toggle-input').forEach(el => { el.checked = isDark; });
       syncChatBgVideo();
+
+      if (notifyPeer && conn && conn.open) {
+        conn.send({ cmd: 'DARK_MODE', isDark: isDark });
+      }
     }
+
 
     (function initSavedTheme() {
       try {
@@ -861,6 +866,8 @@
 
       if (d.cmd === 'FRIEND_LEFT') { handleFriendDisconnect(); return; }
       if (d.cmd === 'TYPING') { showFriendTyping(); return; }
+      if (d.cmd === 'DARK_MODE') { toggleDarkMode(d.isDark, false); return; }
+      
 
       if (d.cmd === 'MSG') {
         hideFriendTyping();
