@@ -208,7 +208,52 @@
     .chat-header { display: flex; justify-content: space-between; align-items: center; }
     .chat-title-you { font-size: 13px; font-weight: 700; color: var(--primary); letter-spacing: 0.2px; }
     body.dark-mode .chat-title-you { color: #f472b6; }
+  
+    /* Admin-Only Surprise Button in Chat Header */
+    .surprise-btn {
+      display: none;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      width: 28px; height: 28px; padding: 0;
+      border-radius: 50%; font-size: 13px;
+      align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    body.dark-mode .surprise-btn { color: #f472b6; }
 
+    /* Surprise Video Popup Modal */
+    .surprise-modal {
+      position: fixed; inset: 0; z-index: 1200;
+      background: rgba(0, 0, 0, 0.84);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px;
+    }
+    .surprise-modal.show { display: flex; }
+    
+    .surprise-box {
+      position: relative;
+      width: auto; max-width: 92vw;
+      max-height: 85vh;
+      border-radius: 18px; overflow: hidden;
+      background: #000; border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .surprise-box video {
+      width: auto; height: auto;
+      max-width: 92vw; max-height: 85vh;
+      object-fit: contain; display: block;
+    }
+
+    .surprise-close {
+      position: absolute; top: 10px; right: 10px; z-index: 2;
+      width: 30px; height: 30px; padding: 0; border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55); color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 14px; cursor: pointer;
+    }
+    
     /* Fixed Wrapper for Chat Background Video + Scrollable Logs */
     .chat-box-wrap {
       position: relative; height: 250px; border: 1.5px solid var(--chat-border);
@@ -405,7 +450,14 @@
   <div id="toastNotification" class="toast-banner">
     <span id="toastMsg">Notification</span>
   </div>
-
+ <!-- Surprise Video Modal -->
+  <div id="surpriseModal" class="surprise-modal" onclick="if(event.target===this) closeSurpriseModal()">
+    <div class="surprise-box">
+      <button class="surprise-close" onclick="closeSurpriseModal()">✕</button>
+      <video id="surpriseVideo" src="video_1.mp4" muted playsinline preload="none" onended="closeSurpriseModal()"></video>
+    </div>
+  </div>
+  
   <!-- LOBBY OVERLAY -->
   <div id="lobbyOverlay">
     <div class="lobby-content">
@@ -520,6 +572,7 @@
         <div class="card chat-card" id="chatCard">
           <div class="chat-header">
             <div class="chat-title-you" id="chatCardTitle">I Love You dudu 😚</div>
+            <button id="surpriseBtn" class="surprise-btn" onclick="triggerSurprise()" title="Surprise">♡</button>
           </div>
 
           <!-- Chat Box Wrapper (Fixed Background Video + Watermark + Scrollable Logs) -->
@@ -787,6 +840,8 @@
       updateStatus(mode, mode === 'Connected');
       initYouTubePlayer();
       syncChatBgVideo();
+      document.getElementById('surpriseBtn').style.display = (isHost && showChat) ? 'inline-flex' : 'none';
+      
       if (mode === 'Connected') startHeartbeat();
       
     }
@@ -886,6 +941,8 @@
     // --- REMOTE COMMAND HANDLER ---
     function handleRemoteCommand(d) {
       lastPongTime = Date.now();
+      if (d.cmd === 'PLAY_SURPRISE') { playSurpriseVideo(); return; }
+      
       if (d.cmd === 'HB_PING') { if (conn && conn.open) conn.send({ cmd: 'HB_PONG' }); return; }
       if (d.cmd === 'HB_PONG') { return; }
       
@@ -1396,6 +1453,27 @@
       } else if (text.includes('Error') || text.includes('Drop') || text.includes('Disconnected')) {
         stat.classList.add('error');
       }
+    }
+        // --- ADMIN SURPRISE VIDEO SYNC ---
+    function triggerSurprise() {
+      if (!isHost) return;
+      if (conn && conn.open) conn.send({ cmd: 'PLAY_SURPRISE' });
+      playSurpriseVideo();
+    }
+
+    function playSurpriseVideo() {
+      const modal = document.getElementById('surpriseModal');
+      const vid = document.getElementById('surpriseVideo');
+      modal.classList.add('show');
+      vid.currentTime = 0;
+      vid.play().catch(() => {});
+    }
+
+    function closeSurpriseModal() {
+      const modal = document.getElementById('surpriseModal');
+      const vid = document.getElementById('surpriseVideo');
+      vid.pause();
+      modal.classList.remove('show');
     }
     
   </script>
