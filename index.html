@@ -376,6 +376,27 @@
     body:not(.dark-mode) .pulse-loader svg { stroke: #2563eb; }
     body:not(.dark-mode) .pin-display { color: #2563eb; background: #eff6ff; border-color: #bfdbfe; }
     body.dark-mode .pulse-loader svg { stroke: #f472b6; }
+  
+  body.dark-mode .badge.error { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+      /* Centered Disconnected Overlay inside Chat Box */
+    .chat-disconnect-overlay {
+      position: absolute; inset: 0; z-index: 5;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(2px);
+    }
+    .chat-disconnect-overlay span {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.4px;
+      padding: 7px 16px; border-radius: 20px;
+      background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;
+    }
+    body.dark-mode .chat-disconnect-overlay {
+      background: rgba(6, 6, 8, 0.78);
+    }
+    body.dark-mode .chat-disconnect-overlay span {
+      background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.28);
+    }
+    
   </style>
 </head>
 <body>
@@ -508,6 +529,8 @@
             <div class="chat-bg-overlay"></div>
             <div class="chat-watermark">VIKU</div>
             <div id="chatLogs" class="chat-logs"></div>
+            <div id="chatDisconnectOverlay" class="chat-disconnect-overlay"><span>Disconnected</span></div>
+            
           </div>
 
           <!-- Interaction Area (Reply/Edit Preview + Input) -->
@@ -764,6 +787,8 @@
       updateStatus(mode, mode === 'Connected');
       initYouTubePlayer();
       syncChatBgVideo();
+      if (mode === 'Connected') startHeartbeat();
+      
     }
 
     function updateStatus(text, isConnected) {
@@ -780,6 +805,9 @@
     }
 
     function leaveRoom() {
+      stopHeartbeat();
+      document.getElementById('chatDisconnectOverlay').style.display = 'none';
+      
       if (connectionTimeout) clearTimeout(connectionTimeout);
 
       if (conn && conn.open) { conn.send({ cmd: 'FRIEND_LEFT' }); conn.close(); }
@@ -818,9 +846,15 @@
     window.addEventListener('resize', () => { const th = document.getElementById('theaterRoom'); if (th.style.display !== 'none') th.style.display = window.innerWidth >= 850 ? 'grid' : 'flex'; });
 
     function handleFriendDisconnect() {
-      updateStatus('Solo', false);
-      showToast('Friend has left the room');
+      if (document.getElementById('lobbyOverlay').style.display !== 'none') return;
+      stopHeartbeat();
+      if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+      updateStatus('Disconnected', false);
+      document.getElementById('chatDisconnectOverlay').style.display = 'flex';
+      showToast('Friend disconnected');
+      disconnectRedirectTimer = setTimeout(() => { leaveRoom(); }, 2500);
     }
+
 
     // --- PLAYBACK SYNCHRONIZATION ENGINE ---
     function playVideoById(videoId, startSeconds = 0, autoPlay = true) {
@@ -851,6 +885,10 @@
 
     // --- REMOTE COMMAND HANDLER ---
     function handleRemoteCommand(d) {
+      lastPongTime = Date.now();
+      if (d.cmd === 'HB_PING') { if (conn && conn.open) conn.send({ cmd: 'HB_PONG' }); return; }
+      if (d.cmd === 'HB_PONG') { return; }
+      
       if (d.cmd === 'TAB_ALERT') {
         window.tabSwitchTimer = setTimeout(() => { showToast('Friend switched tabs!'); }, 800);
         return;
@@ -1274,12 +1312,18 @@
     window.addEventListener('pagehide', notifyTabClose);
     window.addEventListener('beforeunload', notifyTabClose);
 
-    document.addEventListener('visibilitychange', () => {
+   document.addEventListener('visibilitychange', () => {
       syncChatBgVideo();
       if (!conn || !conn.open || isClosingTab) return;
-      if (document.hidden) conn.send({ cmd: 'TAB_ALERT' });
-      else conn.send({ cmd: 'TAB_BACK' });
+      if (document.hidden) {
+        conn.send({ cmd: 'TAB_ALERT' });
+      } else {
+        lastPongTime = Date.now() - 11000;
+        conn.send({ cmd: 'HB_PING' });
+        conn.send({ cmd: 'TAB_BACK' });
+      }
     });
+
 
     // --- TYPING INDICATOR ---
     let typingHideTimer = null;
@@ -1317,6 +1361,43 @@
       const bubble = document.getElementById('friendTypingBubble');
       if (bubble) bubble.remove();
     }
+    
+     // --- HEARTBEAT CHECK (16s TIMEOUT) ---
+    let heartbeatInterval = null, lastPongTime = 0, disconnectRedirectTimer = null;
+
+    function startHeartbeat() {
+      stopHeartbeat();
+      lastPongTime = Date.now();
+      heartbeatInterval = setInterval(() => {
+        if (!conn || !conn.open) { handleFriendDisconnect(); return; }
+        if (Date.now() - lastPongTime > 16000) {
+          handleFriendDisconnect();
+          return;
+        }
+        try { conn.send({ cmd: 'HB_PING' }); } catch (e) {}
+      }, 5000);
+    }
+
+    function stopHeartbeat() {
+      clearInterval(heartbeatInterval);
+      clearTimeout(disconnectRedirectTimer);
+      heartbeatInterval = null;
+      disconnectRedirectTimer = null;
+      }
+    
+    function updateStatus(text, isConnected) {
+      const stat = document.getElementById('stat');
+      stat.innerText = text;
+      stat.className = 'badge';
+      if (isConnected) {
+        stat.classList.add('on');
+      } else if (text.includes('Waiting')) {
+        stat.classList.add('waiting');
+      } else if (text.includes('Error') || text.includes('Drop') || text.includes('Disconnected')) {
+        stat.classList.add('error');
+      }
+    }
+    
   </script>
 </body>
 </html>
